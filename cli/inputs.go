@@ -51,9 +51,13 @@ func (ir *inputReader) getContents(offset *int64, line *int) string {
 	for offset != nil && *offset > bufSize*3/4 {
 		n, err := io.Copy(&buf,
 			io.LimitReader(ir.rs, min(bufSize, *offset-bufSize/4)))
-		*offset -= n
-		*line += bytes.Count(buf.Bytes(), []byte{'\n'})
-		buf.Reset()
+		discard := buf.Len()
+		if bytes.HasSuffix(buf.Bytes(), []byte{'\r'}) {
+			// Keep a possible CRLF together across reads.
+			discard--
+		}
+		*offset -= int64(discard)
+		*line += countNewlines(buf.Next(discard))
 		if err != nil || n == 0 {
 			break
 		}
@@ -66,6 +70,15 @@ func (ir *inputReader) getContents(offset *int64, line *int) string {
 	}
 	_, _ = io.Copy(&buf, r)
 	return buf.String()
+}
+
+// Count LF, CR and CRLF as in stringLines.
+func countNewlines(b []byte) int {
+	n := bytes.Count(b, []byte{'\n'})
+	if cr := bytes.Count(b, []byte{'\r'}); cr > 0 {
+		n += cr - bytes.Count(b, []byte("\r\n"))
+	}
+	return n
 }
 
 type inputIter interface {
@@ -121,7 +134,7 @@ func (i *jsonInputIter) Next() (any, bool) {
 	}
 	if buf := i.ir.buf; buf != nil && buf.Len() >= 16*1024 {
 		consumed := i.dec.InputOffset() - i.offset
-		i.line += bytes.Count(buf.Next(int(consumed)), []byte{'\n'})
+		i.line += countNewlines(buf.Next(int(consumed)))
 		i.offset += consumed
 	}
 	return v, true

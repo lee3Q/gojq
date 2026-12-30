@@ -163,6 +163,8 @@ func TestJSONInputIterRetainsBufferedInput(t *testing.T) {
 		{"large value", largeValue + "\n\"\\q\"\n", 2, `"\q"`},
 		{"unexpected EOF", largeValue + "\n[1", 2, "[1"},
 		{"multiple buffer resets", strings.Repeat("0\n", 10000) + largeValue + "\n[1", 10002, "[1"},
+		{"carriage returns", strings.Repeat("0\r", 10000) + "[1", 10001, "[1"},
+		{"CRLF across buffers", strings.Repeat("0  \r\n", 10000) + "[1", 10001, "[1"},
 		{"multibyte value", `"` + strings.Repeat("世界", 6000) + "\"\n\"\\q\"\n", 2, `"\q"`},
 	} {
 		for _, mode := range []struct {
