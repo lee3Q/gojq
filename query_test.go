@@ -385,6 +385,28 @@ func TestQueryRun_NonNilSlice(t *testing.T) {
 	}
 }
 
+func TestQueryRun_DelNilSliceMap(t *testing.T) {
+	for _, tc := range []struct {
+		query string
+		input any
+	}{
+		{"del(.[0])", []any(nil)},
+		{"del(.[-1])", []any(nil)},
+		{"del(.[0:1])", []any(nil)},
+		{"del(.a)", map[string]any(nil)},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			query, err := gojq.Parse(tc.query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, ok := query.Run(tc.input).Next(); !ok || !reflect.DeepEqual(got, tc.input) {
+				t.Errorf("expected: %#v, got: %#v", tc.input, got)
+			}
+		})
+	}
+}
+
 func TestQueryRun_PathNilSliceMap(t *testing.T) {
 	query, err := gojq.Parse("path(., $x)")
 	if err != nil {

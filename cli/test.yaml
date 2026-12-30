@@ -5415,6 +5415,14 @@
     [[2]]
     [[2]]
 
+- name: delpaths function with empty slurp input
+  args:
+    - -sc
+    - 'delpaths([[0]])'
+  input: ''
+  expected: |
+    []
+
 - name: delpaths function against null
   args:
     - 'delpaths([["a"]]), delpaths([["a","b"]]), delpaths([[0]]), delpaths([[-1]]), delpaths([[{start:1,end:2}]])'
