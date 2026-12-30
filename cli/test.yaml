@@ -3245,6 +3245,15 @@
     [0,1,0]
     [0,0,"cannot modulo number (0) by: number (0)"]
 
+- name: modulo with large integers and floating-point divisors
+  args:
+    - -c
+    - '[.[] % 2.0], [.[] % 10.5]'
+  input: '[9007199254740993, -9007199254740993, 18446744073709551616]'
+  expected: |
+    [1,-1,0]
+    [3,-3,6]
+
 - name: modulo with near 0.0
   args:
     - '1 % 0.9'

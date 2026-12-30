@@ -484,37 +484,39 @@ func funcOpDiv(_, l, r any) any {
 }
 
 func funcOpMod(_, l, r any) any {
-	return binopTypeSwitch(l, r,
-		func(l, r int) any {
-			switch r {
+	// Truncate floats before dispatch so that a mixed pair doesn't round
+	// the integer operand to float64.
+	trunc := func(v any) any {
+		if n, ok := v.(json.Number); ok {
+			v = parseNumber(n)
+		}
+		if f, ok := v.(float64); ok && !math.IsNaN(f) {
+			return floatToInt(f)
+		}
+		return v
+	}
+	return binopTypeSwitch(trunc(l), trunc(r),
+		func(x, y int) any {
+			switch y {
 			case 0:
 				return &zeroModuloError{l, r}
 			case -1:
 				return 0
 			default:
-				return l % r
+				return x % y
 			}
 		},
-		func(l, r float64) any {
-			if math.IsNaN(l) || math.IsNaN(r) {
-				return math.NaN()
-			}
-			ri := floatToInt(r)
-			if ri == 0 {
+		func(_, _ float64) any { return math.NaN() },
+		func(x, y *big.Int) any {
+			if y.Sign() == 0 {
 				return &zeroModuloError{l, r}
 			}
-			return floatToInt(l) % ri
-		},
-		func(l, r *big.Int) any {
-			if r.Sign() == 0 {
-				return &zeroModuloError{l, r}
-			}
-			return new(big.Int).Rem(l, r)
+			return new(big.Int).Rem(x, y)
 		},
 		func(l, r string) any { return &binopTypeError{"modulo", l, r} },
 		func(l, r []any) any { return &binopTypeError{"modulo", l, r} },
 		func(l, r map[string]any) any { return &binopTypeError{"modulo", l, r} },
-		func(l, r any) any { return &binopTypeError{"modulo", l, r} },
+		func(_, _ any) any { return &binopTypeError{"modulo", l, r} },
 	)
 }
 
